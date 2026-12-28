@@ -40,7 +40,7 @@ Pin assignments:
 │   ├── textlines.py     # Screen text that doesn't hold up sampling
 │   ├── st7789py.py      # ST7789 display driver (third-party, MIT)
 │   └── fonts/           # Bitmap fonts for the display
-├── docs/                # Write-up and graph of the first recording
+├── docs/                # Graphs and write-ups of how this was built
 └── tools/
     ├── count_reps.py    # Run the rep counter on copied recordings
     ├── deploy.sh        # Copy code to the board and open the REPL
@@ -92,6 +92,12 @@ tools/count_reps.py recordings/*.csv
 ![X-axis acceleration during 10 bicep curls, with each rep numbered](docs/first-10-curls.svg)
 
 Ten bicep curls recorded at the wrist. See [how we got there](docs/first-10-curls.md).
+
+### Counting reps
+
+![Acceleration during four test sets, with each counted rep marked](docs/four-test-sets.svg)
+
+Slow, fast and wrist-twist curls, then ordinary movement. Each red dot is a counted rep. See [how the counter was built](docs/rep-counter.md).
 
 ## Roadmap
 
