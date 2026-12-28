@@ -9,6 +9,7 @@ import network
 import ntptime
 from lsm6dsox import LSM6DSOX, ACCEL_SCALE, GYRO_SCALE
 from recorder import Recorder
+from reps import RepCounter
 from textlines import TextLines
 
 SAMPLE_PERIOD_US = 20000  # 50 Hz
@@ -110,6 +111,7 @@ lines = TextLines(
 )
 
 recorder = Recorder(MAX_RECORDING_S * 1000000 // SAMPLE_PERIOD_US, ACCEL_SCALE, GYRO_SCALE)
+reps = RepCounter()
 button = Pin(0, Pin.IN, Pin.PULL_UP)  # BOOT button, reads 0 when pressed
 
 
@@ -130,7 +132,7 @@ def save_recording():
         show_status("SAVE FAILED: BOOT = retry")
         return False
     print("Saved", path)
-    show_status("Saved %d, missed %d" % (recorder.count, recorder.missed))
+    show_status("Saved: %d reps, missed %d" % (reps.count, recorder.missed))
     return True
 
 
@@ -170,7 +172,9 @@ while True:
         else:
             if recording:
                 recorder.missed += skipped
-                recorder.add(time.ticks_diff(now_us, start_us), raw)
+                t_us = time.ticks_diff(now_us, start_us)
+                recorder.add(t_us, raw)
+                reps.update(t_us, struct.unpack_from("<h", raw, 6)[0] * ACCEL_SCALE)
 
     now_ms = time.ticks_ms()
     pressed = False
@@ -187,6 +191,7 @@ while True:
         unsaved = not save_recording()
     elif pressed and imu_ok:
         recorder.start()
+        reps.reset()
         gc.collect()  # so a collection is less likely mid-recording
         recording = True
         print("Recording...")
@@ -204,7 +209,7 @@ while True:
         lines.set(GYR, "GYR %.1f %.1f %.1f" % (gx * GYRO_SCALE, gy * GYRO_SCALE, gz * GYRO_SCALE))
         if recording:
             seconds = time.ticks_diff(now_us, start_us) // 1000000
-            lines.set(STATUS, "REC %ds  BOOT = stop" % seconds)
+            lines.set(STATUS, "REC %ds  REPS %d" % (seconds, reps.count))
 
     if not lines.draw_next():
         time.sleep_ms(1)
