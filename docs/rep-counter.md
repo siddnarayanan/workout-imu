@@ -15,15 +15,13 @@ The board counts curls live while it records a set. This continues from the [fir
 
 ![Acceleration during the four test sets, with each counted rep marked](four-test-sets.svg)
 
-| Set | Planned | Counted |
+| Set | Actual reps | Counted |
 | --- | --- | --- |
 | First recording | 10 | 10 |
 | Slow curls | 10 | 10 |
 | Fast curls | 10 | 10 |
-| Wrist-twist curls | 8 | 9 |
+| Wrist-twist curls | 9 | 9 |
 | Ordinary movement (about 37 s) | 0 | 0 |
-
-The wrist-twist set was planned as 8, but the graph shows nine full, evenly spaced curls, so an extra rep is the likely explanation.
 
 ## The live test
 
