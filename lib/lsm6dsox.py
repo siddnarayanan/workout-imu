@@ -4,13 +4,14 @@ from micropython import const
 _WHO_AM_I = const(0x0F)
 _CTRL1_XL = const(0x10)
 _CTRL2_G = const(0x11)
+_CTRL3_C = const(0x12)
 _OUTX_L_G = const(0x22)
 _OUTX_L_A = const(0x28)
 
 _EXPECTED_WHO_AM_I = const(0x6C)
 
-_ACCEL_SENSITIVITY_2G = 0.061e-3  # g per LSB
-_GYRO_SENSITIVITY_250DPS = 8.75e-3  # degrees/sec per LSB
+ACCEL_SCALE = 0.244e-3  # g per LSB at +/-8g
+GYRO_SCALE = 35e-3  # degrees/sec per LSB at +/-1000 dps
 
 
 class LSM6DSOX:
@@ -22,8 +23,10 @@ class LSM6DSOX:
         if who_am_i != _EXPECTED_WHO_AM_I:
             raise OSError("LSM6DSOX not found (WHO_AM_I=0x%02x)" % who_am_i)
 
-        self._write_reg(_CTRL1_XL, 0x60)  # accel: 104 Hz, +/-2g
-        self._write_reg(_CTRL2_G, 0x60)  # gyro: 104 Hz, +/-250 dps
+        # Block data update (never mix two samples) + register auto-increment
+        self._write_reg(_CTRL3_C, 0x44)
+        self._write_reg(_CTRL1_XL, 0x4C)  # accel: 104 Hz, +/-8g
+        self._write_reg(_CTRL2_G, 0x48)  # gyro: 104 Hz, +/-1000 dps
 
     def _read_reg(self, reg, nbytes):
         return self.i2c.readfrom_mem(self.address, reg, nbytes)
@@ -31,14 +34,18 @@ class LSM6DSOX:
     def _write_reg(self, reg, value):
         self.i2c.writeto_mem(self.address, reg, bytes([value]))
 
+    def read_raw_into(self, buf):
+        """Fills a 12-byte buffer with raw int16 gx, gy, gz, ax, ay, az."""
+        self.i2c.readfrom_mem_into(self.address, _OUTX_L_G, buf)
+
     @property
     def acceleration(self):
         """Returns (x, y, z) in units of g."""
         x, y, z = struct.unpack("<hhh", self._read_reg(_OUTX_L_A, 6))
         return (
-            x * _ACCEL_SENSITIVITY_2G,
-            y * _ACCEL_SENSITIVITY_2G,
-            z * _ACCEL_SENSITIVITY_2G,
+            x * ACCEL_SCALE,
+            y * ACCEL_SCALE,
+            z * ACCEL_SCALE,
         )
 
     @property
@@ -46,7 +53,7 @@ class LSM6DSOX:
         """Returns (x, y, z) in units of degrees/sec."""
         x, y, z = struct.unpack("<hhh", self._read_reg(_OUTX_L_G, 6))
         return (
-            x * _GYRO_SENSITIVITY_250DPS,
-            y * _GYRO_SENSITIVITY_250DPS,
-            z * _GYRO_SENSITIVITY_250DPS,
+            x * GYRO_SCALE,
+            y * GYRO_SCALE,
+            z * GYRO_SCALE,
         )

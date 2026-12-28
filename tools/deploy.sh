@@ -1,7 +1,6 @@
 #!/bin/bash
-# Syncs lib/, main.py (and config.py if present) to the board, then attaches
-# the REPL (which soft-resets the board, re-running main.py) so you see live
-# print output.
+# Syncs lib/, main.py (and config.py if present) to the board, then starts
+# main.py and attaches the REPL so you see live print output.
 # Usage: tools/deploy.sh [serial-port]
 set -e
 
@@ -20,4 +19,5 @@ mpremote connect "$PORT" \
   fs cp -r lib : \
   + fs cp main.py : \
   "${EXTRA[@]}" \
+  + exec --no-follow "import main" \
   + repl

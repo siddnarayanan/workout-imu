@@ -11,3 +11,6 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Recordings copied from the board
+recordings/

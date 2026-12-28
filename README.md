@@ -4,8 +4,9 @@ A MicroPython project for an ESP32-S3 board with a built-in TFT screen. It reads
 
 ## Features
 
-- **Custom LSM6DSOX driver** (`lib/lsm6dsox.py`): a small I²C driver written from scratch. It checks the chip's `WHO_AM_I` register, sets the accelerometer to 104 Hz / ±2 g and the gyroscope to 104 Hz / ±250 dps, and converts raw 16-bit readings into g and °/s.
+- **Custom LSM6DSOX driver** (`lib/lsm6dsox.py`): a small I²C driver written from scratch. It checks the chip's `WHO_AM_I` register, sets the accelerometer to 104 Hz / ±8 g and the gyroscope to 104 Hz / ±1000 dps, and converts raw 16-bit readings into g and °/s.
 - **Live readout on the ST7789 TFT** (135×240): acceleration and angular velocity update about 5 times per second.
+- **Set recorder**: press BOOT to log 50 Hz motion data, press again to save it as a CSV file.
 - **Wi-Fi + NTP time sync** so the screen shows the real time. It gives up after 15 seconds so the device never hangs without a network.
 - **One-command deploy** (`tools/deploy.sh`) that copies the code to the board with `mpremote` and opens the REPL so you see live output.
 
@@ -33,10 +34,14 @@ Pin assignments:
 ├── config.example.py    # Template for Wi-Fi credentials (copy to config.py)
 ├── lib/
 │   ├── lsm6dsox.py      # LSM6DSOX IMU driver (written for this project)
+│   ├── recorder.py      # Records samples in RAM, saves them as CSV
+│   ├── textlines.py     # Screen text that doesn't hold up sampling
 │   ├── st7789py.py      # ST7789 display driver (third-party, MIT)
 │   └── fonts/           # Bitmap fonts for the display
+├── docs/                # Write-up and graph of the first recording
 └── tools/
-    └── deploy.sh        # Copy code to the board and open the REPL
+    ├── deploy.sh        # Copy code to the board and open the REPL
+    └── pull.sh          # Copy recordings from the board
 ```
 
 ## Getting started
@@ -61,9 +66,27 @@ Pin assignments:
 
 To show local time, change `TIMEZONE_OFFSET_HOURS` in `main.py` (e.g. `-8` for PST, `-5` for EST).
 
+## Recording a set
+
+1. Press **BOOT** once the program is running. (Holding it while the board powers up enters the bootloader instead.)
+2. Hold still for 2 to 3 seconds, do the set, then hold still again.
+3. Press **BOOT** to stop. Wait for "Saved" before unplugging, since the recording is only in memory until then. Recordings stop and save by themselves after 3 minutes (less on boards without PSRAM).
+4. Copy new recordings to `recordings/` on your computer (git-ignored):
+   ```bash
+   tools/pull.sh                      # or pass your board's port
+   ```
+
+Each row is `t_us,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps`, where `t_us` is microseconds since the start. "Missed" on the screen counts samples skipped because the board was busy. File names use UTC.
+
+### First recording
+
+![X-axis acceleration during 10 bicep curls, with each rep numbered](docs/first-10-curls.svg)
+
+Ten bicep curls recorded at the wrist. See [how we got there](docs/first-10-curls.md).
+
 ## Roadmap
 
-- [ ] Log IMU samples at a fixed rate for offline analysis
+- [x] Log IMU samples at a fixed rate for offline analysis
 - [ ] Rep counting from accelerometer peaks
 - [ ] Exercise classification (e.g. squats vs. push-ups)
 - [ ] Battery-friendly sampling and display sleep
